@@ -55,7 +55,7 @@
     <!-- Divider -->
     <div class="px-8 py-4 bg-almond-50 border-t border-almond-200">
         <p class="text-center text-sm text-text-muted">
-            Demo credentials: <strong>admin@almond.com</strong> / <strong>password</strong>
+            Forgot your password? <a href="<?= site_url('forgot-password') ?>" class="text-primary-500 hover:text-primary-600 font-medium">Reset it here</a>
         </p>
     </div>
 </div>

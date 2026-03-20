@@ -79,7 +79,7 @@
 <?php if (!empty($projects)): ?>
 <div class="mb-8">
     <h2 class="text-lg font-semibold text-text-main mb-4">Your Projects</h2>
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-start">
         <?php foreach (array_slice($projects, 0, 6) as $project): ?>
         <div class="bg-surface rounded-xl border border-almond-200 shadow-sm hover:shadow-md transition-shadow overflow-hidden">
             <div class="p-6">

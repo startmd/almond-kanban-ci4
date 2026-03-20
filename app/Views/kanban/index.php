@@ -2,6 +2,7 @@
 
 <?= $this->section('content') ?>
 
+<div x-data="kanbanBoard()">
 <!-- Board Header -->
 <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
     <div>
@@ -24,7 +25,7 @@
 </div>
 
 <!-- Kanban Board -->
-<div class="overflow-x-auto pb-4" x-data="kanbanBoard()">
+<div class="overflow-x-auto pb-4">
     <div class="flex space-x-4 min-w-max">
         
         <?php foreach ($columns as $column): ?>
@@ -249,9 +250,9 @@
                     </button>
                 </div>
             </div>
-        </div>
     </div>
 </div>
+</div><!-- end x-data kanbanBoard -->
 
 <?= $this->endSection() ?>
 
@@ -309,6 +310,7 @@ function kanbanBoard() {
             try {
                 const response = await fetch('<?= site_url('api/kanban/task/move') ?>', {
                     method: 'POST',
+                    credentials: 'same-origin',
                     headers: {
                         'Content-Type': 'application/x-www-form-urlencoded',
                         'X-Requested-With': 'XMLHttpRequest'
@@ -317,7 +319,7 @@ function kanbanBoard() {
                         task_id: this.draggedTaskId,
                         column_id: columnId,
                         sort_order: newOrder,
-                        <?= csrf_token() ?>: <?= csrf_hash() ?>
+                        <?= csrf_token() ?>: '<?= csrf_hash() ?>'
                     })
                 });
                 
@@ -355,6 +357,7 @@ function kanbanBoard() {
             try {
                 const response = await fetch('<?= site_url('api/kanban/task/create') ?>', {
                     method: 'POST',
+                    credentials: 'same-origin',
                     headers: {
                         'Content-Type': 'application/x-www-form-urlencoded',
                         'X-Requested-With': 'XMLHttpRequest'
@@ -363,7 +366,7 @@ function kanbanBoard() {
                         column_id: this.currentColumnId,
                         title: this.taskTitle,
                         description: this.taskDescription,
-                        <?= csrf_token() ?>: <?= csrf_hash() ?>
+                        <?= csrf_token() ?>: '<?= csrf_hash() ?>'
                     })
                 });
                 
@@ -402,6 +405,7 @@ function kanbanBoard() {
             try {
                 const response = await fetch('<?= site_url('api/kanban/task/update') ?>', {
                     method: 'POST',
+                    credentials: 'same-origin',
                     headers: {
                         'Content-Type': 'application/x-www-form-urlencoded',
                         'X-Requested-With': 'XMLHttpRequest'
@@ -410,7 +414,7 @@ function kanbanBoard() {
                         task_id: this.editingTaskId,
                         title: this.editTitle,
                         description: this.editDescription,
-                        <?= csrf_token() ?>: <?= csrf_hash() ?>
+                        <?= csrf_token() ?>: '<?= csrf_hash() ?>'
                     })
                 });
                 
@@ -435,11 +439,12 @@ function kanbanBoard() {
             try {
                 const response = await fetch('<?= site_url('api/kanban/task/delete/') ?>' + taskId, {
                     method: 'POST',
+                    credentials: 'same-origin',
                     headers: {
                         'X-Requested-With': 'XMLHttpRequest'
                     },
                     body: new URLSearchParams({
-                        <?= csrf_token() ?>: <?= csrf_hash() ?>
+                        <?= csrf_token() ?>: '<?= csrf_hash() ?>'
                     })
                 });
                 
@@ -465,6 +470,7 @@ function kanbanBoard() {
             
             try {
                 const response = await fetch('<?= site_url('api/kanban/comments/') ?>' + taskId, {
+                    credentials: 'same-origin',
                     headers: { 'X-Requested-With': 'XMLHttpRequest' }
                 });
                 const result = await response.json();
@@ -492,6 +498,7 @@ function kanbanBoard() {
             try {
                 const response = await fetch('<?= site_url('api/kanban/comment/add') ?>', {
                     method: 'POST',
+                    credentials: 'same-origin',
                     headers: {
                         'Content-Type': 'application/x-www-form-urlencoded',
                         'X-Requested-With': 'XMLHttpRequest'
@@ -499,7 +506,7 @@ function kanbanBoard() {
                     body: new URLSearchParams({
                         task_id: this.currentCommentTaskId,
                         comment: this.newComment,
-                        <?= csrf_token() ?>: <?= csrf_hash() ?>
+                        <?= csrf_token() ?>: '<?= csrf_hash() ?>'
                     })
                 });
                 
@@ -526,9 +533,10 @@ function kanbanBoard() {
             try {
                 const response = await fetch('<?= site_url('api/kanban/comment/delete/') ?>' + commentId, {
                     method: 'POST',
+                    credentials: 'same-origin',
                     headers: { 'X-Requested-With': 'XMLHttpRequest' },
                     body: new URLSearchParams({
-                        <?= csrf_token() ?>: <?= csrf_hash() ?>
+                        <?= csrf_token() ?>: '<?= csrf_hash() ?>'
                     })
                 });
                 

@@ -27,7 +27,7 @@ class FilesController extends BaseController
     {
         $userId = user_id();
         $projectId = $this->request->getGet('project');
-        $type = $this->request->getGet('type', 'all');
+        $type = $this->request->getGet('type') ?? 'all';
 
         $query = $this->attachmentModel->where('user_id', $userId);
 

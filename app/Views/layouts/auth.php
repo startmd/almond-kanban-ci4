@@ -8,6 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= base_url('assets/css/style.css') ?>">
+    <script src="<?= base_url('assets/js/app.js') ?>" defer></script>
 </head>
 <body class="bg-almond-50 min-h-screen flex flex-col">
 
@@ -31,7 +32,6 @@
 
     <?= $this->include('components/footer') ?>
 
-    <script src="<?= base_url('assets/js/app.js') ?>"></script>
     <?= $this->renderSection('scripts') ?>
 </body>
 </html>

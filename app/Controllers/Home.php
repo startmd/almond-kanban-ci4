@@ -64,11 +64,15 @@ class Home extends BaseController
             return "✅ Test user already exists!<br><br>Email: admin@almond.com<br>Password: password<br><br><a href='/login'>Go to Login</a>";
         }
 
+        $avatars = glob(FCPATH . 'assets/images/avatars/*.png');
+        $avatarFiles = array_map('basename', $avatars);
+        $randomAvatar = !empty($avatarFiles) ? $avatarFiles[array_rand($avatarFiles)] : 'default.png';
+
         $userModel->insert([
             'role_id' => 1,
             'email' => $email,
             'password_hash' => $authService->hashPassword($password),
-            'avatar_path' => 'avatar-01.png',
+            'avatar_path' => $randomAvatar,
             'created_at' => date('Y-m-d H:i:s')
         ]);
 

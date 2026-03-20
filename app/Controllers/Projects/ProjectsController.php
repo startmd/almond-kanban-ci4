@@ -58,7 +58,9 @@ class ProjectsController extends BaseController
         ];
 
         if (!$this->validate($rules)) {
-            return redirect()->back()->withInput()->with('error', 'Please check the required fields');
+            return redirect()->back()->withInput()
+                ->with('error', 'Please check the required fields')
+                ->with('errors', $this->validator->getErrors());
         }
 
         $logoFile = $this->request->getFile('logo');
@@ -81,8 +83,46 @@ class ProjectsController extends BaseController
             'description' => $this->request->getPost('description'),
             'logo_path' => $logoResult['path'],
             'favicon_path' => $faviconResult['path'],
+            'readme_content' => $this->request->getPost('readme'),
+            'demo_link' => $this->request->getPost('demo_link'),
             'progress_score' => 50
         ]);
+
+        // Handle optional files
+        $extraData = [];
+
+        $coverFile = $this->request->getFile('cover');
+        if ($coverFile && $coverFile->isValid()) {
+            $coverResult = $this->fileService->upload($coverFile, 'projects/covers', ['image/jpg', 'image/jpeg', 'image/png'], 2048);
+            if ($coverResult['success']) {
+                $extraData['cover_image_path'] = $coverResult['path'];
+            }
+        }
+
+        $landingFile = $this->request->getFile('landing_zip');
+        if ($landingFile && $landingFile->isValid()) {
+            $landingResult = $this->fileService->upload($landingFile, 'projects/zips', ['application/zip', 'application/x-zip-compressed'], 10240);
+            if ($landingResult['success']) {
+                $extraData['landing_zip_path'] = $landingResult['path'];
+            }
+        }
+
+        $docFile = $this->request->getFile('doc_zip');
+        if ($docFile && $docFile->isValid()) {
+            $docResult = $this->fileService->upload($docFile, 'projects/zips', ['application/zip', 'application/x-zip-compressed'], 10240);
+            if ($docResult['success']) {
+                $extraData['doc_zip_path'] = $docResult['path'];
+            }
+        }
+
+        if (!empty($extraData)) {
+            $this->projectModel->update($projectId, $extraData);
+        }
+
+        // Recalculate progress
+        $project = $this->projectModel->find($projectId);
+        $progress = $this->progressService->calculateProgress($project);
+        $this->projectModel->update($projectId, ['progress_score' => $progress]);
 
         $this->activityService->logProjectCreated($projectId, $projectName);
 
@@ -148,7 +188,9 @@ class ProjectsController extends BaseController
         ];
 
         if (!$this->validate($rules)) {
-            return redirect()->back()->withInput()->with('error', 'Please check the required fields');
+            return redirect()->back()->withInput()
+                ->with('error', 'Please check the required fields')
+                ->with('errors', $this->validator->getErrors());
         }
 
         $updateData = [
