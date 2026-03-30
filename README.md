@@ -1,4 +1,4 @@
-# 🌰 Almond Kanban
+# <img src="logo.png" width="40" align="absmiddle" /> Almond Kanban
 
 A modern, self-hosted project management and Kanban board application built with CodeIgniter 4, TailwindCSS, and Alpine.js.
 
@@ -192,4 +192,4 @@ This project is open-sourced software licensed under the [MIT License](LICENSE).
 
 **Built with ❤️ using CodeIgniter + TailwindCSS + Alpine.js**
 
-🌰 *"Simple, secure, self-hosted project management."*
+<img src="logo.png" width="20" align="absmiddle" /> *"Simple, secure, self-hosted project management."*
