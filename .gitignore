@@ -42,6 +42,7 @@ $RECYCLE.BIN/
 # These should never be under version control,
 # as it poses a security risk.
 .env
+.env.security
 .vagrant
 Vagrantfile
 
@@ -124,3 +125,40 @@ _modules/*
 
 /results/
 /phpunit*.xml
+
+#-------------------------
+# User Uploads (runtime data)
+#-------------------------
+public/uploads/*
+!public/uploads/.gitkeep
+
+#-------------------------
+# Large / Design Files
+#-------------------------
+*.psd
+*.ai
+*.sketch
+# Keep logo.png — it's the project logo
+!logo.png
+
+#-------------------------
+# Gemini AI Generated Images
+#-------------------------
+Gemini_Generated_Image_*
+
+#-------------------------
+# Node (if frontend is rebuilt)
+#-------------------------
+node_modules/
+.npm
+package-lock.json
+
+#-------------------------
+# Misc
+#-------------------------
+*.log
+*.sql.gz
+*.bak
+*.swp
+*.swo
+create-test-user.php
