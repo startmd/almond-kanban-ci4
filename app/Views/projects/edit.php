@@ -44,13 +44,14 @@
                     <div>
                         <label class="block text-sm font-medium text-text-main mb-2">Project Logo</label>
                         <div class="flex items-center space-x-4">
-                            <div class="w-16 h-16 border-2 border-dashed border-almond-200 rounded-lg flex items-center justify-center bg-almond-50 overflow-hidden">
+                            <div class="w-32 h-32 max-w-full max-h-full border-2 border-dashed border-almond-200 rounded-lg flex shrink-0 items-center justify-center bg-almond-50 overflow-hidden">
                                 <?php if (!empty($project['logo_path'])): ?>
-                                    <img src="<?= base_url('uploads/' . $project['logo_path']) ?>" class="w-full h-full object-cover" id="logo-img">
+                                    <img src="<?= base_url('uploads/' . $project['logo_path']) ?>" class="w-full h-full max-w-full max-h-full object-contain" id="logo-img">
                                 <?php else: ?>
                                     <svg id="logo-placeholder" class="w-8 h-8 text-text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
                                     </svg>
+                                    <img id="logo-img" class="w-full h-full max-w-full max-h-full object-contain hidden">
                                 <?php endif; ?>
                             </div>
                             <div>
@@ -63,13 +64,14 @@
                     <div>
                         <label class="block text-sm font-medium text-text-main mb-2">Favicon</label>
                         <div class="flex items-center space-x-4">
-                            <div class="w-16 h-16 border-2 border-dashed border-almond-200 rounded-lg flex items-center justify-center bg-almond-50 overflow-hidden">
+                            <div class="w-32 h-32 max-w-full max-h-full border-2 border-dashed border-almond-200 rounded-lg flex shrink-0 items-center justify-center bg-almond-50 overflow-hidden">
                                 <?php if (!empty($project['favicon_path'])): ?>
-                                    <img src="<?= base_url('uploads/' . $project['favicon_path']) ?>" class="w-full h-full object-cover" id="favicon-img">
+                                    <img src="<?= base_url('uploads/' . $project['favicon_path']) ?>" class="w-full h-full max-w-full max-h-full object-contain" id="favicon-img">
                                 <?php else: ?>
                                     <svg id="favicon-placeholder" class="w-6 h-6 text-text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
                                     </svg>
+                                    <img id="favicon-img" class="w-full h-full max-w-full max-h-full object-contain hidden">
                                 <?php endif; ?>
                             </div>
                             <div>
@@ -115,14 +117,14 @@
                         <?php elseif ($field['type'] === 'file'): ?>
                             <div class="flex items-center space-x-4">
                                 <?php if (strpos($field['validation'], 'image') !== false): ?>
-                                    <div id="<?= esc($field['name']) ?>-preview" class="w-24 h-16 border-2 border-dashed border-almond-200 rounded-lg flex items-center justify-center bg-almond-50 overflow-hidden">
+                                    <div id="<?= esc($field['name']) ?>-preview" class="w-32 h-32 max-w-full max-h-full border-2 border-dashed border-almond-200 rounded-lg flex shrink-0 items-center justify-center bg-almond-50 overflow-hidden">
                                         <?php if (!empty($project[$dbKey])): ?>
-                                            <img src="<?= base_url('uploads/' . $project[$dbKey]) ?>" class="w-full h-full object-cover" id="<?= esc($field['name']) ?>-img">
+                                            <img src="<?= base_url('uploads/' . $project[$dbKey]) ?>" class="w-full h-full max-w-full max-h-full object-contain" id="<?= esc($field['name']) ?>-img">
                                         <?php else: ?>
                                             <svg id="<?= esc($field['name']) ?>-placeholder" class="w-6 h-6 text-text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
                                             </svg>
-                                            <img id="<?= esc($field['name']) ?>-img" class="w-full h-full object-cover hidden">
+                                            <img id="<?= esc($field['name']) ?>-img" class="w-full h-full max-w-full max-h-full object-contain hidden">
                                         <?php endif; ?>
                                     </div>
                                 <?php endif; ?>
