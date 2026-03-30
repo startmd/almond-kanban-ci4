@@ -55,7 +55,7 @@ class ProjectsController extends BaseController
             'name' => 'required|min_length[3]|max_length[100]',
             'excerpt' => 'required|min_length[3]|max_length[150]',
             'logo' => 'uploaded[logo]|max_size[logo,5120]|mime_in[logo,image/jpg,image/jpeg,image/png]',
-            'favicon' => 'permit_empty|max_size[favicon,2048]|mime_in[favicon,image/jpg,image/jpeg,image/png,image/x-icon]'
+            'favicon' => 'permit_empty|max_size[favicon,2048]|mime_in[favicon,image/jpg,image/jpeg,image/png,image/x-icon,image/vnd.microsoft.icon]'
         ];
 
         // Add dynamic rules
@@ -119,7 +119,7 @@ class ProjectsController extends BaseController
         
         $faviconFile = $this->request->getFile('favicon');
         if ($faviconFile && $faviconFile->isValid()) {
-            $faviconResult = $this->fileService->upload($faviconFile, 'projects/' . $projectId, ['image/jpg', 'image/jpeg', 'image/png', 'image/x-icon'], 2048);
+            $faviconResult = $this->fileService->upload($faviconFile, 'projects/' . $projectId, ['image/jpg', 'image/jpeg', 'image/png', 'image/x-icon', 'image/vnd.microsoft.icon'], 2048);
             if ($faviconResult['success']) {
                 $updateData['favicon_path'] = $faviconResult['path'];
             }
@@ -203,7 +203,7 @@ class ProjectsController extends BaseController
             'name' => 'required|min_length[3]|max_length[100]',
             'excerpt' => 'required|min_length[3]|max_length[150]',
             'logo' => 'permit_empty|max_size[logo,5120]|mime_in[logo,image/jpg,image/jpeg,image/png]',
-            'favicon' => 'permit_empty|max_size[favicon,2048]|mime_in[favicon,image/jpg,image/jpeg,image/png,image/x-icon]'
+            'favicon' => 'permit_empty|max_size[favicon,2048]|mime_in[favicon,image/jpg,image/jpeg,image/png,image/x-icon,image/vnd.microsoft.icon]'
         ];
 
         foreach ($dynamicFields as $field) {

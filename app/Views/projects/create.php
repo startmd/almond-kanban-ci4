@@ -155,7 +155,7 @@ function previewImage(input, type) {
 function showFileName(input, targetId) {
     const el = document.getElementById(targetId);
     if (input.files[0]) {
-        el.textContent = '\u2713 ' + input.files[0].name;
+        el.textContent = input.files[0].name;
         el.classList.remove('hidden');
     }
 }

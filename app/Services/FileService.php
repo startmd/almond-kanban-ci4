@@ -21,7 +21,13 @@ class FileService
 
         if (!empty($allowedTypes)) {
             $mimeType = $file->getMimeType();
-            if (!in_array($mimeType, $allowedTypes)) {
+            // Normalize common MIME aliases
+            $mimeAliases = [
+                'image/vnd.microsoft.icon' => 'image/x-icon',
+            ];
+            $normalizedMime = $mimeAliases[$mimeType] ?? $mimeType;
+
+            if (!in_array($mimeType, $allowedTypes) && !in_array($normalizedMime, $allowedTypes)) {
                 $result['error'] = 'Invalid file type';
                 return $result;
             }
@@ -32,12 +38,14 @@ class FileService
             return $result;
         }
 
-        $filename = $this->generateFilename($file->getName());
         $uploadPath = ROOTPATH . 'public/uploads/' . $directory;
-        
+
         if (!is_dir($uploadPath)) {
             mkdir($uploadPath, 0755, true);
         }
+
+        // Keep the original filename; only rename if a collision exists
+        $filename = $this->safeFilename($file->getName(), $uploadPath);
 
         $file->move($uploadPath, $filename);
 
@@ -78,11 +86,26 @@ class FileService
         return false;
     }
 
-    public function generateFilename(string $originalName): string
+    /**
+     * Return the original filename if no collision exists in the target
+     * directory, otherwise append a short suffix to make it unique.
+     */
+    public function safeFilename(string $originalName, string $directory): string
     {
-        $extension = pathinfo($originalName, PATHINFO_EXTENSION);
-        $basename = bin2hex(random_bytes(16));
-        return strtolower($basename . '.' . $extension);
+        // Sanitize: replace spaces, strip dangerous chars
+        $name = preg_replace('/[^\w.\-]/', '_', $originalName);
+        $name = strtolower($name);
+
+        if (!file_exists($directory . '/' . $name)) {
+            return $name;
+        }
+
+        // Collision — append a short random suffix before the extension
+        $extension = pathinfo($name, PATHINFO_EXTENSION);
+        $basename  = pathinfo($name, PATHINFO_FILENAME);
+        $suffix    = bin2hex(random_bytes(4)); // 8 hex chars
+
+        return $basename . '_' . $suffix . '.' . $extension;
     }
 
     public function formatSize(int $bytes): string

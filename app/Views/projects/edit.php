@@ -133,7 +133,7 @@
                                         <?= !empty($project[$dbKey]) ? 'Change File' : esc($field['placeholder']) ?>
                                     </label>
                                     <p id="<?= esc($field['name']) ?>-name" class="text-xs text-green-600 mt-1.5 <?= !empty($project[$dbKey]) ? '' : 'hidden' ?>">
-                                        <?= !empty($project[$dbKey]) ? '\u2713 ' . esc(basename($project[$dbKey])) : '' ?>
+                                        <?= !empty($project[$dbKey]) ? esc(basename($project[$dbKey])) : '' ?>
                                     </p>
                                 </div>
                             </div>
@@ -202,7 +202,7 @@ function previewImage(input, type) {
 function showFileName(input, targetId) {
     const el = document.getElementById(targetId);
     if (input.files[0]) {
-        el.textContent = '\u2713 ' + input.files[0].name;
+        el.textContent = input.files[0].name;
         el.classList.remove('hidden');
     }
 }
