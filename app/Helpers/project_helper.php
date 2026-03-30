@@ -53,6 +53,24 @@ if (!function_exists('get_column_color')) {
 }
 
 /**
+ * Get kanban column pill/label color class
+ */
+if (!function_exists('get_column_pill_color')) {
+    function get_column_pill_color(string $columnTitle): string
+    {
+        $colors = [
+            'Waiting for Approval' => 'bg-yellow-100 text-yellow-700',
+            'Pending' => 'bg-gray-100 text-gray-700',
+            'In Progress' => 'bg-blue-100 text-blue-700',
+            'Testing' => 'bg-purple-100 text-purple-700',
+            'Completed' => 'bg-green-100 text-green-700',
+        ];
+        
+        return $colors[$columnTitle] ?? 'bg-gray-100 text-gray-700';
+    }
+}
+
+/**
  * Get requirement weight
  */
 if (!function_exists('get_requirement_weight')) {

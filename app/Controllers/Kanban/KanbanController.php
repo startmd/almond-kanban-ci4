@@ -60,7 +60,8 @@ class KanbanController extends BaseController
             'project' => $project,
             'projects' => $projects,
             'columns' => $columns,
-            'currentProject' => $project
+            'currentProject' => $project,
+            'wideLayout' => true
         ]);
     }
 

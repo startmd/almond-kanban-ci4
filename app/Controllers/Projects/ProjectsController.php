@@ -43,19 +43,34 @@ class ProjectsController extends BaseController
     public function create()
     {
         return view('projects/create', [
-            'title' => 'New Project'
+            'title' => 'New Project',
+            'dynamicFields' => $this->progressService->getDynamicFields()
         ]);
     }
 
     public function store()
     {
+        $dynamicFields = $this->progressService->getDynamicFields();
         $rules = [
             'name' => 'required|min_length[3]|max_length[100]',
-            'title' => 'required|min_length[3]|max_length[150]',
-            'description' => 'required|min_length[10]',
-            'logo' => 'uploaded[logo]|max_size[logo,2048]|mime_in[logo,image/jpg,image/jpeg,image/png]',
-            'favicon' => 'uploaded[favicon]|max_size[favicon,512]|mime_in[favicon,image/jpg,image/jpeg,image/png,image/x-icon]'
+            'excerpt' => 'required|min_length[3]|max_length[150]',
+            'logo' => 'uploaded[logo]|max_size[logo,5120]|mime_in[logo,image/jpg,image/jpeg,image/png]',
+            'favicon' => 'permit_empty|max_size[favicon,2048]|mime_in[favicon,image/jpg,image/jpeg,image/png,image/x-icon]'
         ];
+
+        // Add dynamic rules
+        foreach ($dynamicFields as $field) {
+            if ($field['type'] !== 'file') {
+                $rules[$field['name']] = $field['validation'];
+            } else {
+                // File validation in CodeIgniter needs specific handling if not uploaded
+                if (strpos($field['validation'], 'required') !== false) {
+                    $rules[$field['name']] = 'uploaded[' . $field['name'] . ']|' . $field['validation'];
+                } else {
+                    $rules[$field['name']] = 'permit_empty|' . $field['validation'];
+                }
+            }
+        }
 
         if (!$this->validate($rules)) {
             return redirect()->back()->withInput()
@@ -63,69 +78,80 @@ class ProjectsController extends BaseController
                 ->with('errors', $this->validator->getErrors());
         }
 
-        $logoFile = $this->request->getFile('logo');
-        $faviconFile = $this->request->getFile('favicon');
-
-        $logoResult = $this->fileService->upload($logoFile, 'projects/logos', ['image/jpg', 'image/jpeg', 'image/png'], 2048);
-        $faviconResult = $this->fileService->upload($faviconFile, 'projects/favicons', ['image/jpg', 'image/jpeg', 'image/png', 'image/x-icon'], 512);
-
-        if (!$logoResult['success'] || !$faviconResult['success']) {
-            return redirect()->back()->withInput()->with('error', 'File upload failed');
-        }
-
         $userId = user_id();
-        
         $projectName = $this->request->getPost('name');
-        $projectId = $this->projectModel->insert([
+
+        $projectData = [
             'user_id' => $userId,
             'name' => $projectName,
-            'title' => $this->request->getPost('title'),
-            'description' => $this->request->getPost('description'),
-            'logo_path' => $logoResult['path'],
-            'favicon_path' => $faviconResult['path'],
-            'readme_content' => $this->request->getPost('readme'),
-            'demo_link' => $this->request->getPost('demo_link'),
-            'progress_score' => 50
-        ]);
+            'excerpt' => $this->request->getPost('excerpt'),
+            'progress_score' => 0
+        ];
 
-        // Handle optional files
-        $extraData = [];
+        // Process Dynamic Fields (text/url only first)
+        $mapping = [
+            'cover' => 'cover_image_path',
+            'landing_zip' => 'landing_zip_path',
+            'doc_zip' => 'doc_zip_path',
+            'readme' => 'readme_content',
+            'demo_link' => 'demo_link',
+            'description' => 'description'
+        ];
 
-        $coverFile = $this->request->getFile('cover');
-        if ($coverFile && $coverFile->isValid()) {
-            $coverResult = $this->fileService->upload($coverFile, 'projects/covers', ['image/jpg', 'image/jpeg', 'image/png'], 2048);
-            if ($coverResult['success']) {
-                $extraData['cover_image_path'] = $coverResult['path'];
+        foreach ($dynamicFields as $field) {
+            $dbKey = $mapping[$field['name']] ?? $field['name'];
+            if ($field['type'] !== 'file') {
+                $projectData[$dbKey] = $this->request->getPost($field['name']);
             }
         }
 
-        $landingFile = $this->request->getFile('landing_zip');
-        if ($landingFile && $landingFile->isValid()) {
-            $landingResult = $this->fileService->upload($landingFile, 'projects/zips', ['application/zip', 'application/x-zip-compressed'], 10240);
-            if ($landingResult['success']) {
-                $extraData['landing_zip_path'] = $landingResult['path'];
+        $projectId = $this->projectModel->insert($projectData);
+        $updateData = [];
+
+        // Handle Fixed Files
+        $logoFile = $this->request->getFile('logo');
+        if ($logoFile && $logoFile->isValid()) {
+            $logoResult = $this->fileService->upload($logoFile, 'projects/' . $projectId, ['image/jpg', 'image/jpeg', 'image/png'], 5120);
+            if ($logoResult['success']) {
+                $updateData['logo_path'] = $logoResult['path'];
+            }
+        }
+        
+        $faviconFile = $this->request->getFile('favicon');
+        if ($faviconFile && $faviconFile->isValid()) {
+            $faviconResult = $this->fileService->upload($faviconFile, 'projects/' . $projectId, ['image/jpg', 'image/jpeg', 'image/png', 'image/x-icon'], 2048);
+            if ($faviconResult['success']) {
+                $updateData['favicon_path'] = $faviconResult['path'];
             }
         }
 
-        $docFile = $this->request->getFile('doc_zip');
-        if ($docFile && $docFile->isValid()) {
-            $docResult = $this->fileService->upload($docFile, 'projects/zips', ['application/zip', 'application/x-zip-compressed'], 10240);
-            if ($docResult['success']) {
-                $extraData['doc_zip_path'] = $docResult['path'];
+        // Handle Dynamic Files
+        foreach ($dynamicFields as $field) {
+            $dbKey = $mapping[$field['name']] ?? $field['name'];
+            
+            if ($field['type'] === 'file') {
+                $file = $this->request->getFile($field['name']);
+                if ($file && $file->isValid()) {
+                    $upload = $this->fileService->upload($file, 'projects/' . $projectId);
+                    if ($upload['success']) {
+                        $updateData[$dbKey] = $upload['path'];
+                    }
+                }
             }
         }
 
-        if (!empty($extraData)) {
-            $this->projectModel->update($projectId, $extraData);
+        if (!empty($updateData)) {
+            $this->projectModel->update($projectId, $updateData);
         }
 
-        // Recalculate progress
+        // Calculate initial progress
         $project = $this->projectModel->find($projectId);
         $progress = $this->progressService->calculateProgress($project);
         $this->projectModel->update($projectId, ['progress_score' => $progress]);
 
         $this->activityService->logProjectCreated($projectId, $projectName);
 
+        // Create Default Columns
         $columns = [
             ['title' => 'Waiting for Approval', 'color_class' => 'bg-yellow-50', 'sort_order' => 1],
             ['title' => 'Pending', 'color_class' => 'bg-gray-50', 'sort_order' => 2],
@@ -149,43 +175,44 @@ class ProjectsController extends BaseController
     public function edit($id)
     {
         $userId = user_id();
-        
-        $project = $this->projectModel
-            ->where('id', $id)
-            ->where('user_id', $userId)
-            ->first();
+        $project = $this->projectModel->where('id', $id)->where('user_id', $userId)->first();
 
         if (!$project) {
             return redirect()->to('/projects')->with('error', 'Project not found');
         }
 
-        $progress = $this->progressService->calculateProgress($project);
-
         return view('projects/edit', [
             'title' => 'Edit Project',
             'project' => $project,
-            'progress' => $progress
+            'progress' => $this->progressService->calculateProgress($project),
+            'dynamicFields' => $this->progressService->getDynamicFields()
         ]);
     }
 
     public function update($id)
     {
         $userId = user_id();
-        
-        $project = $this->projectModel
-            ->where('id', $id)
-            ->where('user_id', $userId)
-            ->first();
+        $project = $this->projectModel->where('id', $id)->where('user_id', $userId)->first();
 
         if (!$project) {
             return redirect()->to('/projects')->with('error', 'Project not found');
         }
 
+        $dynamicFields = $this->progressService->getDynamicFields();
         $rules = [
             'name' => 'required|min_length[3]|max_length[100]',
-            'title' => 'required|min_length[3]|max_length[150]',
-            'description' => 'required|min_length[10]'
+            'excerpt' => 'required|min_length[3]|max_length[150]',
+            'logo' => 'permit_empty|max_size[logo,5120]|mime_in[logo,image/jpg,image/jpeg,image/png]',
+            'favicon' => 'permit_empty|max_size[favicon,2048]|mime_in[favicon,image/jpg,image/jpeg,image/png,image/x-icon]'
         ];
+
+        foreach ($dynamicFields as $field) {
+            if ($field['type'] !== 'file') {
+                $rules[$field['name']] = $field['validation'];
+            } else {
+                $rules[$field['name']] = 'permit_empty|' . $field['validation'];
+            }
+        }
 
         if (!$this->validate($rules)) {
             return redirect()->back()->withInput()
@@ -195,46 +222,48 @@ class ProjectsController extends BaseController
 
         $updateData = [
             'name' => $this->request->getPost('name'),
-            'title' => $this->request->getPost('title'),
-            'description' => $this->request->getPost('description'),
-            'readme_content' => $this->request->getPost('readme'),
-            'demo_link' => $this->request->getPost('demo_link')
+            'excerpt' => $this->request->getPost('excerpt')
         ];
 
-        // Handle Cover Image (delete old if new uploaded)
-        $coverFile = $this->request->getFile('cover');
-        if ($coverFile && $coverFile->isValid()) {
-            // Delete old cover
-            if (!empty($project['cover_image_path'])) {
-                $this->fileService->delete($project['cover_image_path']);
-            }
-            $coverResult = $this->fileService->upload($coverFile, 'projects/covers', ['image/jpg', 'image/jpeg', 'image/png'], 2048);
-            if ($coverResult['success']) {
-                $updateData['cover_image_path'] = $coverResult['path'];
-            }
+        // Handle Fixed Files
+        $logoFile = $this->request->getFile('logo');
+        if ($logoFile && $logoFile->isValid()) {
+            if (!empty($project['logo_path'])) $this->fileService->delete($project['logo_path']);
+            $logoResult = $this->fileService->upload($logoFile, 'projects/' . $id);
+            if ($logoResult['success']) $updateData['logo_path'] = $logoResult['path'];
         }
 
-        // Handle Landing ZIP (delete old if new uploaded)
-        $landingFile = $this->request->getFile('landing_zip');
-        if ($landingFile && $landingFile->isValid()) {
-            if (!empty($project['landing_zip_path'])) {
-                $this->fileService->delete($project['landing_zip_path']);
-            }
-            $landingResult = $this->fileService->upload($landingFile, 'projects/zips', ['application/zip', 'application/x-zip-compressed'], 10240);
-            if ($landingResult['success']) {
-                $updateData['landing_zip_path'] = $landingResult['path'];
-            }
+        $faviconFile = $this->request->getFile('favicon');
+        if ($faviconFile && $faviconFile->isValid()) {
+            if (!empty($project['favicon_path'])) $this->fileService->delete($project['favicon_path']);
+            $faviconResult = $this->fileService->upload($faviconFile, 'projects/' . $id);
+            if ($faviconResult['success']) $updateData['favicon_path'] = $faviconResult['path'];
         }
 
-        // Handle Doc ZIP (delete old if new uploaded)
-        $docFile = $this->request->getFile('doc_zip');
-        if ($docFile && $docFile->isValid()) {
-            if (!empty($project['doc_zip_path'])) {
-                $this->fileService->delete($project['doc_zip_path']);
-            }
-            $docResult = $this->fileService->upload($docFile, 'projects/zips', ['application/zip', 'application/x-zip-compressed'], 10240);
-            if ($docResult['success']) {
-                $updateData['doc_zip_path'] = $docResult['path'];
+        // Handle Dynamic Fields
+        $mapping = [
+            'cover' => 'cover_image_path',
+            'landing_zip' => 'landing_zip_path',
+            'doc_zip' => 'doc_zip_path',
+            'readme' => 'readme_content',
+            'demo_link' => 'demo_link',
+            'description' => 'description'
+        ];
+
+        foreach ($dynamicFields as $field) {
+            $dbKey = $mapping[$field['name']] ?? $field['name'];
+            
+            if ($field['type'] === 'file') {
+                $file = $this->request->getFile($field['name']);
+                if ($file && $file->isValid()) {
+                    if (!empty($project[$dbKey])) $this->fileService->delete($project[$dbKey]);
+                    $upload = $this->fileService->upload($file, 'projects/' . $id);
+                    if ($upload['success']) {
+                        $updateData[$dbKey] = $upload['path'];
+                    }
+                }
+            } else {
+                $updateData[$dbKey] = $this->request->getPost($field['name']);
             }
         }
 
@@ -252,32 +281,15 @@ class ProjectsController extends BaseController
     public function delete($id)
     {
         $userId = user_id();
-        
-        $project = $this->projectModel
-            ->where('id', $id)
-            ->where('user_id', $userId)
-            ->first();
+        $project = $this->projectModel->where('id', $id)->where('user_id', $userId)->first();
 
         if (!$project) {
             return redirect()->to('/projects')->with('error', 'Project not found');
         }
 
-        // Delete all project files
-        $filesToDelete = [
-            $project['logo_path'],
-            $project['favicon_path'],
-            $project['cover_image_path'],
-            $project['landing_zip_path'],
-            $project['doc_zip_path']
-        ];
+        // Delete the entire project directory (logos, zips, covers, attachments)
+        $this->fileService->deleteDirectory('projects/' . $id);
 
-        foreach ($filesToDelete as $filePath) {
-            if (!empty($filePath)) {
-                $this->fileService->delete($filePath);
-            }
-        }
-
-        // Delete project (cascade will delete columns, tasks, attachments)
         $projectName = $project['name'];
         $this->projectModel->delete($id);
         $this->activityService->logProjectDeleted($id, $projectName);

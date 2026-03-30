@@ -55,8 +55,24 @@ class FileService
 
         $fullPath = ROOTPATH . 'public/uploads/' . $filePath;
         
-        if (file_exists($fullPath)) {
+        if (file_exists($fullPath) && !is_dir($fullPath)) {
             return unlink($fullPath);
+        }
+        
+        return false;
+    }
+
+    public function deleteDirectory(string $dirPath): bool
+    {
+        if (empty($dirPath)) {
+            return false;
+        }
+
+        $fullPath = ROOTPATH . 'public/uploads/' . $dirPath;
+        
+        if (is_dir($fullPath)) {
+            helper('filesystem');
+            return delete_files($fullPath, true) && rmdir($fullPath);
         }
         
         return false;

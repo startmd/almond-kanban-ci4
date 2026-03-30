@@ -18,8 +18,12 @@ class PermissionService
      */
     public function getUserLevel(int $userId): int
     {
-        $user = $this->userModel->find($userId);
-        return $user['role_level'] ?? 10;
+        $user = $this->userModel->select('roles.level')
+            ->join('roles', 'roles.id = users.role_id')
+            ->where('users.id', $userId)
+            ->first();
+            
+        return $user['level'] ?? 10;
     }
 
     /**

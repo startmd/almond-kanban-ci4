@@ -7,18 +7,55 @@ class ProgressService
     /**
      * Project requirements with weights
      */
-    protected array $requirements = [
-        ['key' => 'name', 'weight' => 10, 'required' => true],
-        ['key' => 'title', 'weight' => 10, 'required' => true],
-        ['key' => 'description', 'weight' => 10, 'required' => true],
-        ['key' => 'logo_path', 'weight' => 15, 'required' => true],
-        ['key' => 'favicon_path', 'weight' => 5, 'required' => true],
-        ['key' => 'cover_image_path', 'weight' => 10, 'required' => false],
-        ['key' => 'landing_zip_path', 'weight' => 10, 'required' => false],
-        ['key' => 'doc_zip_path', 'weight' => 10, 'required' => false],
-        ['key' => 'readme_content', 'weight' => 10, 'required' => false],
-        ['key' => 'demo_link', 'weight' => 10, 'required' => false],
-    ];
+    protected array $requirements = [];
+
+    public function __construct()
+    {
+        $this->loadRequirements();
+    }
+
+    /**
+     * Load requirements from JSON and fixed fields
+     */
+    protected function loadRequirements(): void
+    {
+        // Fixed Fields
+        $this->requirements = [
+            ['key' => 'name', 'weight' => 10, 'required' => true],
+            ['key' => 'excerpt', 'weight' => 10, 'required' => true],
+            ['key' => 'logo_path', 'weight' => 15, 'required' => true],
+            ['key' => 'favicon_path', 'weight' => 5, 'required' => false],
+        ];
+
+        // Dynamic Fields from JSON
+        $jsonPath = APPPATH . 'Config/project_fields.json';
+        if (file_exists($jsonPath)) {
+            $dynamicFields = json_decode(file_get_contents($jsonPath), true);
+            if ($dynamicFields) {
+                foreach ($dynamicFields as $field) {
+                    $key = $field['name'];
+                    
+                    // Map form field names to database column names
+                    $mapping = [
+                        'cover' => 'cover_image_path',
+                        'landing_zip' => 'landing_zip_path',
+                        'doc_zip' => 'doc_zip_path',
+                        'readme' => 'readme_content',
+                        'demo_link' => 'demo_link',
+                        'description' => 'description'
+                    ];
+
+                    $dbKey = $mapping[$key] ?? $key;
+
+                    $this->requirements[] = [
+                        'key' => $dbKey,
+                        'weight' => $field['weight'] ?? 0,
+                        'required' => strpos($field['validation'] ?? '', 'required') !== false
+                    ];
+                }
+            }
+        }
+    }
 
     /**
      * Calculate project completion percentage
@@ -34,7 +71,7 @@ class ProgressService
             }
         }
 
-        return round(($earnedWeight / $totalWeight) * 100);
+        return ($totalWeight > 0) ? round(($earnedWeight / $totalWeight) * 100) : 0;
     }
 
     /**
@@ -73,5 +110,17 @@ class ProgressService
     public function getRequiredFields(): array
     {
         return array_filter($this->requirements, fn($r) => $r['required']);
+    }
+
+    /**
+     * Get dynamic fields config
+     */
+    public function getDynamicFields(): array
+    {
+        $jsonPath = APPPATH . 'Config/project_fields.json';
+        if (file_exists($jsonPath)) {
+            return json_decode(file_get_contents($jsonPath), true) ?? [];
+        }
+        return [];
     }
 }

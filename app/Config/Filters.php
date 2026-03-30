@@ -30,6 +30,7 @@ class Filters extends BaseConfig
         'pagecache'     => PageCache::class,
         'performance'   => PerformanceMetrics::class,
         'auth'          => \App\Filters\AuthFilter::class,
+        'throttle'      => \App\Filters\ThrottleFilter::class,
     ];
 
     /**
@@ -40,12 +41,14 @@ class Filters extends BaseConfig
      */
     public array $globals = [
         'before' => [
-            // 'honeypot',
-            // 'csrf',
+            'invalidchars',
+            'secureheaders',
+            'csrf',
+            'honeypot',
         ],
         'after' => [
             'toolbar',
-            // 'honeypot',
+            'honeypot',
         ],
     ];
 
@@ -55,7 +58,9 @@ class Filters extends BaseConfig
      *
      * @var array<string, list<string>>
      */
-    public array $methods = [];
+    public array $methods = [
+        'post' => ['csrf'], // Redundant but good for clarity
+    ];
 
     /**
      * List of filter aliases that should run on any
@@ -63,5 +68,9 @@ class Filters extends BaseConfig
      *
      * @var array<string, array<string, list<string>>>
      */
-    public array $filters = [];
+    public array $filters = [
+        'throttle' => [
+            'before' => ['login*', 'register*', 'forgot-password*', 'resend-verification*']
+        ]
+    ];
 }

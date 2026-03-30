@@ -1,0 +1,50 @@
+[
+  {
+    "name": "description",
+    "label": "Short Description",
+    "type": "textarea",
+    "placeholder": "Brief description of your project...",
+    "validation": "required|min_length[10]",
+    "weight": 10
+  },
+  {
+    "name": "cover",
+    "label": "Cover Image",
+    "type": "file",
+    "placeholder": "1200x630 recommended",
+    "validation": "max_size[cover,2048]|mime_in[cover,image/jpg,image/jpeg,image/png]",
+    "weight": 10
+  },
+  {
+    "name": "landing_zip",
+    "label": "Landing Page (ZIP)",
+    "type": "file",
+    "placeholder": "Choose File",
+    "validation": "max_size[landing_zip,10240]|mime_in[landing_zip,application/zip,application/x-zip-compressed]",
+    "weight": 10
+  },
+  {
+    "name": "doc_zip",
+    "label": "Documentation (ZIP)",
+    "type": "file",
+    "placeholder": "Choose File",
+    "validation": "max_size[doc_zip,10240]|mime_in[doc_zip,application/zip,application/x-zip-compressed]",
+    "weight": 10
+  },
+  {
+    "name": "readme",
+    "label": "README Content",
+    "type": "textarea",
+    "placeholder": "# Project Name\n\nDescription here...",
+    "validation": "permit_empty",
+    "weight": 10
+  },
+  {
+    "name": "demo_link",
+    "label": "Demo Link",
+    "type": "url",
+    "placeholder": "https://demo.example.com",
+    "validation": "permit_empty|valid_url",
+    "weight": 10
+  }
+]

@@ -4,6 +4,8 @@ namespace App\Controllers;
 
 use App\Models\ProjectModel;
 use App\Models\TaskModel;
+use App\Models\ColumnModel;
+use App\Models\ActivityLogModel;
 
 class Home extends BaseController
 {
@@ -11,6 +13,8 @@ class Home extends BaseController
     {
         $projectModel = new ProjectModel();
         $taskModel = new TaskModel();
+        $columnModel = new ColumnModel();
+        $activityLogModel = new ActivityLogModel();
         $userId = user_id();
 
         // Get user's projects
@@ -21,7 +25,10 @@ class Home extends BaseController
             'total' => count($projects),
             'in_progress' => 0,
             'completed' => 0,
-            'pending_tasks' => 0
+            'pending_tasks' => 0,
+            'done_today' => 0,
+            'total_tasks' => 0,
+            'in_progress_tasks' => 0
         ];
 
         foreach ($projects as $project) {
@@ -40,6 +47,48 @@ class Home extends BaseController
             ->where('projects.user_id', $userId)
             ->where('kanban_columns.title !=', 'Completed')
             ->countAllResults();
+
+        // Get total tasks count
+        $stats['total_tasks'] = $taskModel
+            ->select('tasks.*')
+            ->join('kanban_columns', 'kanban_columns.id = tasks.column_id')
+            ->join('projects', 'projects.id = kanban_columns.project_id')
+            ->where('projects.user_id', $userId)
+            ->countAllResults();
+
+        // Get in progress tasks count
+        $stats['in_progress_tasks'] = $taskModel
+            ->select('tasks.*')
+            ->join('kanban_columns', 'kanban_columns.id = tasks.column_id')
+            ->join('projects', 'projects.id = kanban_columns.project_id')
+            ->where('projects.user_id', $userId)
+            ->where('kanban_columns.title', 'In Progress')
+            ->countAllResults();
+
+        // Get tasks done today
+        $today = date('Y-m-d');
+        $stats['done_today'] = $activityLogModel
+            ->where('user_id', $userId)
+            ->where('action', 'task.moved')
+            ->where("JSON_EXTRACT(metadata, '$.to_column')", 'Completed')
+            ->where('created_at >=', $today . ' 00:00:00')
+            ->where('created_at <=', $today . ' 23:59:59')
+            ->countAllResults();
+
+        // Get column-wise task distribution for each project
+        foreach ($projects as &$project) {
+            $columns = $columnModel->where('project_id', $project['id'])->orderBy('sort_order', 'ASC')->findAll();
+            $columnDistribution = [];
+            foreach ($columns as $column) {
+                $count = $taskModel->where('column_id', $column['id'])->countAllResults();
+                $columnDistribution[] = [
+                    'title' => $column['title'],
+                    'count' => $count,
+                    'color_class' => $column['color_class']
+                ];
+            }
+            $project['column_distribution'] = $columnDistribution;
+        }
 
         $data = [
             'title' => 'Dashboard',

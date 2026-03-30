@@ -46,19 +46,122 @@ class AuthController extends BaseController
         ];
 
         if (!$this->validate($rules)) {
-            return redirect()->back()->withInput()->with('error', 'Invalid credentials');
+            return redirect()->back()->withInput()->with('error', 'Please check your email and password');
         }
 
         $email = $this->request->getPost('email');
         $password = $this->request->getPost('password');
 
-        if ($this->authService->attemptLogin($email, $password)) {
+        $result = $this->authService->attemptLogin($email, $password);
+
+        if ($result['success']) {
             $this->activityService->logUserLogin(user_id(), $email);
             session()->setFlashdata('success', 'Welcome back!');
             return redirect()->to('/');
         }
 
-        return redirect()->back()->withInput()->with('error', 'Invalid email or password');
+        if (isset($result['needs_verification'])) {
+            return redirect()->to('/login')->withInput()->with('error', $result['error'])->with('needs_resend', true)->with('resend_email', $email);
+        }
+
+        return redirect()->back()->withInput()->with('error', $result['error']);
+    }
+
+    /**
+     * Show registration form
+     */
+    public function register()
+    {
+        if (is_logged_in()) {
+            return redirect()->to('/');
+        }
+        
+        return view('auth/register', ['title' => 'Create Account']);
+    }
+
+    /**
+     * Attempt registration
+     */
+    public function attemptRegister()
+    {
+        $rules = [
+            'email' => 'required|valid_email|is_unique[users.email]',
+            'password' => 'required|min_length[8]',
+            'password_confirm' => 'required|matches[password]'
+        ];
+
+        if (!$this->validate($rules)) {
+            return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+        }
+
+        $data = [
+            'email' => $this->request->getPost('email'),
+            'password' => $this->request->getPost('password')
+        ];
+
+        $result = $this->authService->registerUser($data);
+
+        if ($result['success']) {
+            try {
+                $this->emailService->sendVerificationEmail($data['email'], $result['verification_token']);
+            } catch (\Exception $e) {
+                log_message('error', 'Failed to send verification email: ' . $e->getMessage());
+            }
+
+            return redirect()->to('/login')->with('success', 'Account created! Please check your email to verify your account.');
+        }
+
+        return redirect()->back()->withInput()->with('error', $result['error']);
+    }
+
+    /**
+     * Verify email
+     */
+    public function verifyEmail()
+    {
+        $token = $this->request->getGet('token');
+
+        if (!$token) {
+            return redirect()->to('/login')->with('error', 'Invalid verification link');
+        }
+
+        $result = $this->authService->verifyEmail($token);
+
+        if ($result['success']) {
+            return redirect()->to('/login')->with('success', 'Email verified successfully! You can now log in.');
+        }
+
+        if (isset($result['email'])) {
+            return redirect()->to('/login')->with('error', $result['error'])->with('needs_resend', true)->with('resend_email', $result['email']);
+        }
+
+        return redirect()->to('/login')->with('error', $result['error']);
+    }
+
+    /**
+     * Resend verification email
+     */
+    public function resendVerification()
+    {
+        $email = $this->request->getPost('email');
+
+        if (!$email) {
+            return redirect()->back()->with('error', 'Email is required');
+        }
+
+        $result = $this->authService->resendVerification($email);
+
+        if ($result['success']) {
+            try {
+                $this->emailService->sendVerificationEmail($email, $result['verification_token']);
+            } catch (\Exception $e) {
+                log_message('error', 'Failed to send verification email: ' . $e->getMessage());
+            }
+
+            return redirect()->to('/login')->with('success', 'A new verification link has been sent to your email.');
+        }
+
+        return redirect()->to('/login')->with('error', $result['error']);
     }
 
     /**
@@ -96,11 +199,9 @@ class AuthController extends BaseController
                 'reset_expires' => $expires
             ]);
             
-            // Send email (will fail if SMTP not configured)
             try {
                 $this->emailService->sendForgotPassword($email, $token);
             } catch (\Exception $e) {
-                // Log error but still show success (for development)
                 log_message('error', 'Email send failed: ' . $e->getMessage());
             }
             

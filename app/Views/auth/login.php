@@ -19,10 +19,7 @@
             <input type="email" name="email" required
                    class="w-full px-4 py-2.5 border border-almond-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
                    placeholder="you@example.com"
-                   value="<?= old('email') ?>">
-            <?php if (isset($validation) && $validation->hasError('email')): ?>
-                <p class="text-xs text-red-600 mt-1"><?= $validation->getError('email') ?></p>
-            <?php endif; ?>
+                   value="<?= old('email', session('resend_email')) ?>">
         </div>
         
         <!-- Password -->
@@ -31,9 +28,6 @@
             <input type="password" name="password" required
                    class="w-full px-4 py-2.5 border border-almond-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
                    placeholder="••••••••">
-            <?php if (isset($validation) && $validation->hasError('password')): ?>
-                <p class="text-xs text-red-600 mt-1"><?= $validation->getError('password') ?></p>
-            <?php endif; ?>
         </div>
         
         <!-- Remember & Forgot -->
@@ -51,16 +45,24 @@
             <span>Sign In</span>
         </button>
     </form>
+
+    <?php if (session('needs_resend')): ?>
+    <div class="px-8 pb-6">
+        <form action="<?= site_url('resend-verification') ?>" method="post">
+            <?= csrf_field() ?>
+            <input type="hidden" name="email" value="<?= session('resend_email') ?>">
+            <button type="submit" class="w-full py-2 px-4 bg-almond-100 hover:bg-almond-200 text-text-main text-sm font-medium rounded-lg transition-colors">
+                Resend Verification Email
+            </button>
+        </form>
+    </div>
+    <?php endif; ?>
     
-    <!-- Divider -->
-    <div class="px-8 py-4 bg-almond-50 border-t border-almond-200">
-        <p class="text-center text-sm text-text-muted">
-            Forgot your password? <a href="<?= site_url('forgot-password') ?>" class="text-primary-500 hover:text-primary-600 font-medium">Reset it here</a>
+    <!-- Footer -->
+    <div class="px-8 py-4 bg-almond-50 border-t border-almond-200 text-center">
+        <p class="text-sm text-text-muted">
+            Don't have an account? <a href="<?= site_url('register') ?>" class="text-primary-500 hover:text-primary-600 font-medium">Create one now</a>
         </p>
     </div>
-</div>
-
-<div class="mt-6 text-center">
-    <p class="text-sm text-text-muted">Don't have an account? Contact administrator</p>
 </div>
 <?= $this->endSection() ?>

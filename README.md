@@ -12,38 +12,36 @@ A modern, self-hosted project management and Kanban board application built with
 
 ## ✨ Features
 
-### 📊 Project Management
-- Create and manage multiple projects
-- Weighted progress tracking (0-100%)
-- File uploads (logos, favicons, covers, documents)
-- Project templates with auto-created Kanban columns
+### 👤 Authentication & User Management
+- **Full Registration Flow**: Users can sign up and receive a 24-hour verification token.
+- **Email Verification**: Required to activate pending accounts.
+- **Random Avatars**: New users are automatically assigned a random avatar from the internal asset library.
+- **Secure Login**: Session-based, backed by bcrypt password hashing.
+
+### 📊 Dynamic Project Management
+- **JSON-Driven Configurations**: Customize the "Additional Details" section of your projects directly from `app/Config/project_fields.json` without modifying PHP controllers or models!
+- **Weighted Progress Tracking**: Completion percentage (0-100%) dynamically calculated based on the weights defined in your JSON config.
+- **Fixed & Flexible Fields**: Core fields (Name, Excerpt, Logo) are protected, while allowing infinite flexibility for descriptions, cover images, and documentation zips.
 
 ### 📋 Kanban Board
-- 5 default columns (Waiting, Pending, In Progress, Testing, Completed)
-- Drag-and-drop task management with AJAX
-- Create, edit, and delete tasks via modals
-- Real-time database synchronization
+- 5 default columns (Waiting, Pending, In Progress, Testing, Completed).
+- **Expansive Layout**: Uses a flexible 90% width container (`wideLayout`) to maximize horizontal screen real estate for your workflow.
+- **Drag-and-Drop**: Alpine.js powered task management synchronized with AJAX.
+- **Task Modals**: Create, edit, and delete tasks instantly.
+- **Comments**: Full task commenting system included.
 
 ### 📁 File Management
-- Polymorphic attachments (projects & tasks)
-- Secure file uploads with validation
-- Download with ownership verification
-- Automatic cleanup on deletion
+- Polymorphic attachments (projects & tasks).
+- Secure file uploads with MIME type and size validation.
+- Downloads securely scoped with ownership verification.
+- Automatic cleanup of physical files on record deletion.
 
-### 🔐 Security
-- Session-based authentication
-- CSRF protection on all forms & AJAX
-- Rate limiting on login (5 attempts/15 min)
-- Password hashing with bcrypt
-- User ownership verification
-- Role-based hierarchy (Admin, Manager, User)
-
-### 🎨 UI/UX
-- Clean, minimal Almond design system
-- Responsive (mobile-friendly)
-- Dark brown secondary navigation
-- Dismissible flash messages
-- Custom 404/500 error pages
+### 🔐 Hardened Security
+- **Global CSRF Protection**: Required on all forms and AJAX requests.
+- **Authentication Throttling**: Rate limits login, register, reset, and resend operations to 5 attempts per minute per IP via CI4 `Throttler`.
+- **Session IP Matching**: Locks sessions to the originating IP to prevent hijacking.
+- **Honeypot & Secure Headers**: Enabled globally for robust anti-bot and anti-XSS protection.
+- **Ownership Scoping**: All database queries strictly filter by `user_id`.
 
 ---
 
@@ -52,45 +50,37 @@ A modern, self-hosted project management and Kanban board application built with
 | Layer | Technology |
 |-------|------------|
 | **Backend** | CodeIgniter 4.5, PHP 8.2+ |
-| **Frontend** | TailwindCSS 3.4, Alpine.js 3.13, Flowbite |
-| **Database** | MySQL 8.0+ |
-| **Build Tool** | Vite 5 (external template repo) |
-| **Email** | PHPMailer |
+| **Frontend** | TailwindCSS 3.4, Alpine.js 3.13 |
+| **Database** | MySQL 8.0+ (Production) / SQLite3 (Testing) |
+| **Email** | PHPMailer / Mailpit (Local Testing) |
 | **Server** | Apache with mod_rewrite |
 
 ---
 
-## 📦 Installation
+## 📦 Installation & Setup
 
 ### Prerequisites
-
-- PHP 8.2 or higher
+- PHP 8.2+
 - Composer 2.0+
-- MySQL 8.0 or higher
-- Apache with mod_rewrite enabled
-- Node.js 18+ (for building Almond template)
+- MySQL 8.0+
+- Mailpit (Optional, for local email testing)
+- Node.js 18+ (If compiling TailwindCSS)
 
-### 1. Clone the Repository
+### 1. Clone & Install Dependencies
 
 ```bash
 git clone https://github.com/yourusername/almond-kanban.git
 cd almond-kanban
-```
-
-### 2. Install PHP Dependencies
-
-```bash
 composer install
 ```
 
-### 3. Setup Environment
+### 2. Environment Configuration
 
 ```bash
 cp env .env
-cp .env.security .env.local
 ```
 
-Edit `.env` with your configuration:
+Edit your `.env` to match your local setup:
 
 ```env
 CI_ENVIRONMENT = development
@@ -101,63 +91,70 @@ database.default.database = almond_kanban
 database.default.username = root
 database.default.password = your_password
 
-encryption.key = hex2bin:YOUR_GENERATED_KEY
+# Email configuration for Mailpit testing
+email.SMTPHost = localhost
+email.SMTPPort = 1025
+email.fromEmail = noreply@almond.com
+# Keep SMTPAuth/Crypto disabled/empty for simple local Mailpit forwarding
 ```
 
-Generate encryption key:
+### 3. Database Migration
+
+Create the database in your SQL client, then run migrations:
 
 ```bash
-php spark key:generate --show
+php spark migrate
 ```
 
-### 4. Create Database
+### 4. Permissions
 
-```sql
-CREATE DATABASE almond_kanban CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-```
-
-Import the schema:
+Ensure the server can write to specific directories:
 
 ```bash
-mysql -u root -p almond_kanban < database.sql
+chmod -R 777 writable public/uploads
 ```
 
-### 5. Build Almond Template (Optional)
+---
 
-If you want to modify the CSS/JS:
+## ⚙️ Configuration Guides
+
+### Dynamic Project Fields
+You can add or modify project fields (like description, cover image, documentation zip, or URLs) via `app/Config/project_fields.json`.
+
+**Example:**
+```json
+[
+  {
+    "name": "demo_link",
+    "label": "Demo Link",
+    "type": "url",
+    "placeholder": "https://demo.example.com",
+    "validation": "permit_empty|valid_url",
+    "weight": 10
+  }
+]
+```
+The system will automatically map the input, generate validation rules, and factor the `weight` into the project's completion percentage!
+
+### Mailpit for Email Testing
+To test the email verification and forgot password flows locally:
+1. Run [Mailpit](https://mailpit.axllent.org/).
+2. Point your `.env` `email.SMTPHost` to `localhost` and `email.SMTPPort` to `1025`.
+3. Create an account on the application.
+4. Check Mailpit's web UI (usually `http://localhost:8025`) to click the verification link.
+
+---
+
+## 🧪 Testing
+
+The project utilizes PHPUnit for backend stability. **Ensure the SQLite3 PHP extension is installed** as the test suite utilizes an in-memory database to prevent test contamination.
 
 ```bash
-cd ../almond-template
-npm install
-npm run build
-cp dist/css/style.css ../almond-kanban/public/assets/css/
-cp dist/js/main.js ../almond-kanban/public/assets/js/
+# Run all tests (Auth, Progress, Database checks)
+vendor/bin/phpunit
 ```
 
-### 6. Set Permissions
-
-```bash
-chmod -R 777 writable
-chmod -R 777 public/uploads
-```
-
-### 7. Create Test User
-
-Visit in browser:
-
-```
-http://kanban.test/create-test-user
-```
-
-Credentials:
-- **Email:** `admin@almond.com`
-- **Password:** `password`
-
-### 8. Access Application
-
-```
-http://kanban.test/login
-```
+*Note: Tests run against a separate `tests` database group utilizing `SQLite3`.*
 
 ---
 
@@ -166,223 +163,30 @@ http://kanban.test/login
 ```
 almond-kanban/
 ├── app/
-│   ├── Controllers/
-│   │   ├── Auth/          # Login, logout, password reset
-│   │   ├── Projects/      # Project CRUD
-│   │   ├── Kanban/        # Kanban board & tasks
-│   │   └── Files/         # File uploads & downloads
-│   ├── Models/            # Database models
-│   ├── Services/          # Business logic
-│   ├── Helpers/           # Utility functions
-│   ├── Filters/           # Auth middleware
-│   └── Views/
-│       ├── layouts/       # Main & auth layouts
-│       ├── components/    # Reusable UI components
-│       ├── auth/          # Login, reset password
-│       ├── dashboard/     # Home dashboard
-│       ├── projects/      # Project forms & lists
-│       ├── kanban/        # Kanban board
-│       └── files/         # File management
+│   ├── Config/
+│   │   ├── project_fields.json # Dynamic fields config
+│   │   └── Filters.php         # Security & Rate Limiting
+│   ├── Controllers/            # Auth, Projects, Kanban, Files
+│   ├── Services/               # Core business & progress logic
+│   └── Views/                  # Tailwind + Alpine.js templates
 ├── public/
-│   ├── assets/
-│   │   ├── css/style.css  # Compiled Tailwind
-│   │   └── js/app.js      # Compiled Alpine + Flowbite
-│   └── uploads/           # User uploaded files
-├── writable/              # Cache, logs, sessions
-├── database.sql           # Database schema
-├── .env                   # Environment config
-└── AGENTS.md              # Developer learnings & mistakes
+│   └── uploads/                # User uploaded assets
+├── tests/                      # PHPUnit unit & database tests
+├── .env                        # Environment settings
+└── AGENTS.md                   # Critical dev documentation & learnings
 ```
 
 ---
 
-## 🔌 API Endpoints
+## 🚨 Development Guidelines
 
-All API endpoints require authentication and CSRF token.
-
-### Kanban Tasks
-
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/api/kanban/task/create` | POST | Create new task |
-| `/api/kanban/task/move` | POST | Move task to column/order |
-| `/api/kanban/task/update` | POST | Update task title/description |
-| `/api/kanban/task/delete/:id` | POST | Delete task |
-
-### Files
-
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/api/files/upload` | POST | Upload attachment |
-| `/files/:id/download` | GET | Download file |
-| `/api/files/delete/:id` | POST | Delete attachment |
-
-### Example AJAX Request
-
-```javascript
-const response = await fetch('/api/kanban/task/move', {
-    method: 'POST',
-    headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-        'X-Requested-With': 'XMLHttpRequest'
-    },
-    body: new URLSearchParams({
-        'task_id': 1,
-        'column_id': 3,
-        'sort_order': 2,
-        'csrf_token': '<?= csrf_hash() ?>'
-    })
-});
-
-const result = await response.json();
-```
-
----
-
-## 🔐 Security Features
-
-| Feature | Implementation |
-|---------|----------------|
-| **Password Hashing** | bcrypt via `password_hash()` |
-| **CSRF Protection** | Global filter + AJAX tokens |
-| **Rate Limiting** | 5 login attempts per 15 minutes |
-| **Session Security** | IP matching, secure cookies |
-| **Input Validation** | Server-side + sanitization helpers |
-| **File Uploads** | MIME type + size validation |
-| **Ownership Checks** | All queries filtered by `user_id` |
-| **Role Hierarchy** | Admin (100) > Manager (50) > User (10) |
-| **Secure Redirects** | `safe_redirect()` helper prevents open redirects |
-| **Error Pages** | Custom 404/500 (no stack traces in prod) |
-
----
-
-## 🧪 Testing
-
-### Manual Test Checklist
-
-See `SECURITY_CHECKLIST.md` for full security testing guide.
-
-**Authentication:**
-```
-[ ] Login with valid credentials
-[ ] Login with invalid credentials
-[ ] Rate limiting (6+ failed attempts)
-[ ] Logout destroys session
-[ ] Protected routes redirect to login
-```
-
-**Projects:**
-```
-[ ] Create project with required fields
-[ ] Upload logo/favicon (validation)
-[ ] Edit project (old files deleted)
-[ ] Delete project (all files cleaned)
-[ ] Cannot view another user's project
-```
-
-**Kanban:**
-```
-[ ] Drag task between columns
-[ ] Create task via modal
-[ ] Edit task details
-[ ] Delete task
-[ ] AJAX includes CSRF token
-```
-
-**Files:**
-```
-[ ] Upload file (type/size validation)
-[ ] Download file (ownership verified)
-[ ] Delete file (DB + disk cleanup)
-[ ] Cannot download another user's file
-```
-
----
-
-## 🚨 Known Issues
-
-See `AGENTS.md` for complete list of mistakes and lessons learned.
-
-| Issue | Priority | Status |
-|-------|----------|--------|
-| Drag-drop reloads page | Medium | ⏳ Pending |
-| No pagination on files | Low | ⏳ Pending |
-| Mobile menu not implemented | Medium | ⏳ Pending |
-| Cascade delete not verified | High | ⏳ Pending |
-| Email not configured by default | Medium | ⏳ Pending |
-
----
-
-## 🛠️ Development
-
-### Running Locally
-
-```bash
-# Apache virtual host (recommended)
-# Or use PHP built-in server:
-php spark serve --port 8080
-```
-
-### Building Almond Template
-
-```bash
-cd almond-template
-npm install
-npm run dev      # Development with hot reload
-npm run build    # Production build
-```
-
-### Code Style
-
-- **PHP:** PSR-12
-- **Controllers:** Thin, use services for business logic
-- **Services:** No direct request/response access
-- **Views:** Escape all output with `esc()`
-- **Models:** Define `allowedFields` explicitly
+If you're continuing development on this codebase, **please refer to `AGENTS.md`**. It documents the critical mistakes, lessons learned, and architectural guidelines formulated during the initial build (e.g., proper CSRF scoping, layout strategies, shell heredoc escapes).
 
 ---
 
 ## 📄 License
 
 This project is open-sourced software licensed under the [MIT License](LICENSE).
-
----
-
-## 🙏 Credits
-
-- **CodeIgniter** - PHP Framework
-- **TailwindCSS** - Utility-first CSS
-- **Alpine.js** - Lightweight JavaScript
-- **Flowbite** - UI Components
-- **PHPMailer** - Email sending
-
----
-
-## 📞 Support
-
-- **Issues:** [GitHub Issues](https://github.com/yourusername/almond-kanban/issues)
-- **Documentation:** See `AGENTS.md` for developer notes
-- **Security:** Report vulnerabilities via email
-
----
-
-## 🎯 Roadmap
-
-### Phase 8: Nice-to-Have
-- [ ] Task comments
-- [ ] Task attachments
-- [ ] Activity log/audit trail
-- [ ] Project templates
-- [ ] Export projects (ZIP)
-- [ ] Dark mode toggle
-- [ ] REST API for external integrations
-
-### Future Versions
-- [ ] Real-time updates (WebSockets)
-- [ ] Team collaboration features
-- [ ] Gantt chart view
-- [ ] Time tracking
-- [ ] Mobile app (React Native)
 
 ---
 

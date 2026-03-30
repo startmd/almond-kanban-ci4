@@ -97,7 +97,17 @@ class FilesController extends BaseController
 
         $maxSize = 10240; // 10MB
 
-        $uploadResult = $this->fileService->upload($file, 'attachments', $allowedTypes, $maxSize);
+        // Determine upload directory based on context
+        if ($attachableType === 'App\Models\Project') {
+            $uploadDir = 'projects/' . $attachableId . '/attachments';
+        } else {
+            // Task context
+            $task = (new \App\Models\TaskModel())->find($attachableId);
+            $column = (new \App\Models\ColumnModel())->find($task['column_id']);
+            $uploadDir = 'projects/' . $column['project_id'] . '/tasks/' . $attachableId;
+        }
+
+        $uploadResult = $this->fileService->upload($file, $uploadDir, $allowedTypes, $maxSize);
 
         if (!$uploadResult['success']) {
             return $this->response->setStatusCode(400)->setJSON(['success' => false, 'error' => $uploadResult['error']]);

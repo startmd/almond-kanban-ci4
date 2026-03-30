@@ -16,7 +16,7 @@
     <?= $this->include('components/secondary-nav') ?>
 
     <main class="flex-grow pt-[120px] pb-10 px-4">
-        <div class="max-w-screen-xl mx-auto">
+        <div class="<?= isset($wideLayout) && $wideLayout ? '' : 'max-w-screen-xl' ?> mx-auto" <?= isset($wideLayout) && $wideLayout ? 'style="max-width: 90%;"' : '' ?>>
             <?= $this->include('components/flash') ?>
             <?= $this->renderSection('content') ?>
         </div>

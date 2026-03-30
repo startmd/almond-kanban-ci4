@@ -42,7 +42,7 @@
                             <?php endif; ?>
                             <div>
                                 <h3 class="font-semibold text-text-main"><?= esc($project['name']) ?></h3>
-                                <p class="text-sm text-text-muted"><?= esc($project['title']) ?></p>
+                                <p class="text-sm text-text-muted"><?= esc($project['excerpt']) ?></p>
                             </div>
                         </div>
                         <span class="px-2.5 py-1 <?= get_project_status_color($project['progress_score']) ?> text-xs font-medium rounded-full">

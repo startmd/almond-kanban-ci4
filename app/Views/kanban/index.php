@@ -302,11 +302,22 @@ function kanbanBoard() {
             event.currentTarget.classList.remove('bg-black', 'bg-opacity-5');
             
             if (!this.draggedTaskId) return;
+
+            const taskElement = document.querySelector(`[data-task-id="${this.draggedTaskId}"]`);
+            if (!taskElement) return;
             
             // Get new sort order (place at end of column)
             const tasksInColumn = event.currentTarget.querySelectorAll('[data-task-id]');
             const newOrder = tasksInColumn.length;
             
+            // Optimistic UI update
+            const buttonElement = event.currentTarget.querySelector('button[\\@click^="openAddModal"]');
+            if (buttonElement) {
+                event.currentTarget.insertBefore(taskElement, buttonElement);
+            } else {
+                event.currentTarget.appendChild(taskElement);
+            }
+
             try {
                 const response = await fetch('<?= site_url('api/kanban/task/move') ?>', {
                     method: 'POST',
@@ -325,15 +336,14 @@ function kanbanBoard() {
                 
                 const result = await response.json();
                 
-                if (result.success) {
-                    // Reload page to reflect changes (simpler than DOM manipulation)
-                    window.location.reload();
-                } else {
+                if (!result.success) {
                     alert('Failed to move task: ' + result.error);
+                    window.location.reload(); // Reload to rollback
                 }
             } catch (error) {
                 console.error('Error:', error);
                 alert('Failed to move task');
+                window.location.reload(); // Reload to rollback
             }
         },
         
